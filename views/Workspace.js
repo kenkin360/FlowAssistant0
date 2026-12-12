@@ -21,7 +21,7 @@ var Workspace=Function.extend(ViewBase, function () {
 			return new Dimensions(source.naturalWidth, source.naturalHeight);
 		});
 		this.VideoService=new VideoService();
-		this.Modules=new Modules((name) => document.getElementById(`${name}-loader`)?.remove());
+		this.Modules=props.Modules;
 		this.Modules.Register('Conversation', this.Conversation);
 		this.Modules.Register('ImageService', this.ImageService);
 		this.Modules.Register('VideoService', this.VideoService);
@@ -63,7 +63,7 @@ var Workspace=Function.extend(ViewBase, function () {
 
 	_['public'].Start=async function (language) {
 		try {
-			await this.Modules.Initialize();
+			await this.Modules.InitializeAsync();
 		}
 		catch (error) {
 			ThrowHelper.Report(error, 'Module startup failed:');
@@ -152,7 +152,7 @@ var Workspace=Function.extend(ViewBase, function () {
 			value=await this.VideoService.Generate(args, selected);
 		}
 		else {
-			value=await this.Modules.Invoke(name, args, input);
+			value=await this.Modules.InvokeAsync(name, args, input);
 		}
 		value=await this.ImageService.CompleteInvocation(value, input, name);
 		let attachment=this.ImageService.GetAttachment(value);
@@ -173,12 +173,12 @@ var Workspace=Function.extend(ViewBase, function () {
 		$this.m_listeners.clear();
 	};
 
-	Workspace.Load=async function () {
+	Workspace.Load=async function (modules) {
 		Workspace.Loaded=[];
 		for (let name of Workspace.Views) {
 			try {
-				let type=await new Resource.Module(name, Bundle.SourceUrl(`views/${name}.js`));
-				Workspace.Loaded.push(type);
+				await modules.InstallAsync({name:name, source:Bundle.SourceUrl(`views/${name}.js`)});
+				Workspace.Loaded.push(modules.Get(name));
 			}
 			catch (error) {
 				ThrowHelper.Report(error, `UI module failed to load: ${name}`);

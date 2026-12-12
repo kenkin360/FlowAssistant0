@@ -2,7 +2,6 @@
 import './Function.extend.js';
 import React from 'react';
 import { Flow } from 'flow-sdk';
-import { Bundle } from './Bundle.js';
 import { Resource } from './Resource.js';
 
 var App=Function.extend(React.Component, function () {
@@ -13,17 +12,18 @@ var App=Function.extend(React.Component, function () {
 		_['base'].apply(this, arguments);
 		let $this=_(this);
 		$this.m_renderer=null;
+		$this.m_modules=null;
 		$this.m_diagnostics=null;
 		$this.m_diagnosticsReady=false;
 		$this.m_error=null;
 		$this.m_loading=false;
-		$this.m_progress={File: '', Completed: 0, Total: Bundle.Config.length};
+		$this.m_progress={File:'Modules.js', Completed:0, Total:0};
 		$this.m_reload=() => _(this).Load(this);
 	}
 
 	_['public'].componentDidMount=function () {
 		try {
-			Object.assign(globalThis, {React, Flow, Bundle, Resource});
+			Object.assign(globalThis, {React, Flow, Resource});
 			_(this).Load(this);
 		}
 		catch (error) {
@@ -79,15 +79,24 @@ var App=Function.extend(React.Component, function () {
 		try {
 			$this.m_loading=true;
 			$this.m_error=null;
-			$this.m_progress={File: '', Completed: 0, Total: Bundle.Config.length};
+			$this.m_progress={File:'Modules.js', Completed:0, Total:0};
 			component.forceUpdate();
-			Bundle.Load((progress) => {
-				$this.m_progress=progress;
-				if ((progress.Key==='Modal')&&(null!=progress.Value)) {
-					$this.m_diagnosticsReady=true;
-				}
+			Resource.Module.CreateAsync('Modules', 'https://esm.sh/gh/kenkin360/FlowAssistant0/Modules.js?raw').then(async (resource) => {
+				$this.m_modules=resource.GetValue().Default;
+				$this.m_modules.Register('Modules', $this.m_modules);
+				$this.m_progress={File:'Modules.js', Completed:1, Total:0};
 				component.forceUpdate();
-			}).then(async (loaded) => {
+				await $this.m_modules.InstallAsync({name:'Bundle', source:'https://esm.sh/gh/kenkin360/FlowAssistant0/Bundle.js?raw'});
+				let bundle=$this.m_modules.Get('Bundle');
+				$this.m_progress={File:'Bundle.js', Completed:2, Total:bundle.Config.length+2};
+				component.forceUpdate();
+				let loaded=await bundle.LoadAsync($this.m_modules, (progress) => {
+					$this.m_progress=progress;
+					if ((progress.Key==='Modal')&&(null!=progress.Value)) {
+						$this.m_diagnosticsReady=true;
+					}
+					component.forceUpdate();
+				});
 				try {
 					let locale=navigator.language??'en';
 					await loaded.DisplayText.GetInstance(/^en(?:-|$)/i.test(locale)?'en':locale);
@@ -109,7 +118,7 @@ var App=Function.extend(React.Component, function () {
 				catch (error) {
 					ThrowHelper.Report(error, 'Unable to read compiled source:');
 				}
-				await loaded.Workspace.Load();
+				await loaded.Workspace.Load($this.m_modules);
 				$this.m_loading=false;
 				$this.m_renderer=loaded.Workspace;
 				component.forceUpdate();
@@ -124,7 +133,7 @@ var App=Function.extend(React.Component, function () {
 		let $this=_(this);
 		let content;
 		if (null!=$this.m_renderer) {
-			content=React.createElement($this.m_renderer, {...this.props, Diagnostics:$this.m_diagnostics});
+			content=React.createElement($this.m_renderer, {...this.props, Diagnostics:$this.m_diagnostics, Modules:$this.m_modules});
 		}
 		else {
 			let progress=$this.m_progress;
@@ -144,6 +153,7 @@ var App=Function.extend(React.Component, function () {
 	};
 
 	_['protected'].m_renderer=null;
+	_['protected'].m_modules=null;
 	_['protected'].m_diagnostics=null;
 	_['protected'].m_diagnosticsReady=false;
 	_['protected'].m_error=null;
