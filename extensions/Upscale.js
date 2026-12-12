@@ -9,7 +9,7 @@ var Upscale=Function.extend(Object, function () {
 		$this.m_weights=null;
 	}
 
-	_['protected'].GetWebSR=async function () {
+	_['private'].GetWebSR=async function () {
 		let $this=_(this);
 		if (!$this.m_websr) {
 			$this.m_websr=new Resource.Module('WebSR', 'https://esm.sh/gh/sb2702/websr/dist/websr.js?raw');
@@ -18,10 +18,10 @@ var Upscale=Function.extend(Object, function () {
 		catch (error) { $this.m_websr=null; throw error; }
 	};
 
-	_['protected'].GetWeights=async function () {
+	_['private'].GetWeights=async function () {
 		let $this=_(this);
 		if (!$this.m_weights) {
-			$this.m_weights=fetch('https://esm.sh/gh/sb2702/websr/weights/realesrgan/x4v3.bin?raw').then(async function(response) {
+			$this.m_weights=fetch('https://esm.sh/gh/sb2702/websr@v0.1.0/weights/realesrgan/x4v3.bin?raw').then(async function(response) {
 				if (!response.ok) throw new Error('Failed to load weights: '+response.status);
 				return response.arrayBuffer();
 			});
@@ -57,7 +57,7 @@ var Upscale=Function.extend(Object, function () {
 			});
 		}
 		else {
-			let {default: WebSRWebGL}=await import('https://esm.sh/@websr/webgl?standalone');
+			let {default: WebSRWebGL}=await import('https://esm.sh/@websr/webgl@0.1.0?standalone');
 			let gl=WebSRWebGL.initWebGL(canvas);
 			if (!gl||!WebSRWebGL.supportsNetwork('realesrgan/x4v3', gl)) {
 				throw new Error('Real-ESRGAN requires WebGPU or a capable WebGL2 device.');
@@ -112,8 +112,8 @@ var Upscale=Function.extend(Object, function () {
 		finally { upscaler.destroy(); }
 	};
 
-	_['protected'].m_websr=null;
-	_['protected'].m_weights=null;
+	_['private'].m_websr=null;
+	_['private'].m_weights=null;
 	Upscale.Default=new Upscale();
 	Upscale.Run=Upscale.Default.Run.bind(Upscale.Default);
 	Upscale.Run.Description='Upscale the current image with Real-ESRGAN. Optional integer pixel arguments: width and height together for exact output dimensions. The full image is fitted without distortion; a differing aspect ratio leaves transparent margins.';

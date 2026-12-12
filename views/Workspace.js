@@ -56,7 +56,7 @@ var Workspace=Function.extend(ViewBase, function () {
 				listener();
 			}
 			catch (error) {
-				console.error('UI update failed:', error);
+				ThrowHelper.Report(error, 'UI update failed:');
 			}
 		}
 	};
@@ -66,7 +66,7 @@ var Workspace=Function.extend(ViewBase, function () {
 			await this.Modules.Initialize();
 		}
 		catch (error) {
-			console.error('Module startup failed:', error);
+			ThrowHelper.Report(error, 'Module startup failed:');
 		}
 		return this.Conversation.Start(language);
 	};
@@ -181,7 +181,7 @@ var Workspace=Function.extend(ViewBase, function () {
 				Workspace.Loaded.push(type);
 			}
 			catch (error) {
-				console.error('UI module failed to load:', name, error);
+				ThrowHelper.Report(error, `UI module failed to load: ${name}`);
 			}
 		}
 	};
@@ -216,7 +216,7 @@ var Workspace=Function.extend(ViewBase, function () {
 .ca-app .ca-window [data-modal-header] button:hover{background:#344563}
 .ca-app [data-slot="overlay"]{z-index:200}
 </style>
-<header><div><strong>FlowAssistant0</strong><small data-i18n="tagline">Describe an edit to use local tools, or generate an image</small></div><div class="ca-buttons"><button data-control="debug-window">Debug</button><div class="ca-buttons" data-role="navigation"></div></div></header>
+<header><div><strong>FlowAssistant</strong><small data-i18n="tagline">Describe an edit to use local tools, or generate an image</small></div><div class="ca-buttons"><button data-control="debug-window">Debug</button><div class="ca-buttons" data-role="navigation"></div></div></header>
 <div class="ca-slot ca-overlay" data-slot="overlay"></div>
 `;
 	};
@@ -261,20 +261,16 @@ var Workspace=Function.extend(ViewBase, function () {
 	_['public'].componentDidMount=function () {
 		let $this=_(this);
 		$this.m_root.onclick=(event) => {
-			$this.HandleClick(event).catch((error) => $this.ReportError(error));
+			$this.HandleClick(event).catch((error) => ThrowHelper.Report(error, 'UI event failed:'));
 		};
 		this.Localize();
 		$this.ArrangeModals();
-		this.Start(navigator.language).catch((error) => $this.ReportError(error));
+		this.Start(navigator.language).catch((error) => ThrowHelper.Report(error, 'UI event failed:'));
 	};
 
 	'@@override'
 	_['public'].componentDidUpdate=function () {
 		this.Localize();
-	};
-
-	_['protected'].ReportError=function (error) {
-		console.error('UI event failed:', error);
 	};
 
 	'@@override'
