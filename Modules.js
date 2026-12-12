@@ -22,7 +22,7 @@ var Modules=Function.extend(Object, function() {
 	};
 
 	_['public'].GetList=function() {
-		return Resource.List();
+		return ((Resource.Module).Default).List();
 	};
 
 	_['public'].GetInstances=function() {
