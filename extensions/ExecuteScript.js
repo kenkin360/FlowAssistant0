@@ -10,12 +10,7 @@ var ExecuteScript=Function.extend(Object, function () {
 		let $this=_(this);
 		$this.m_this=$that;
 		$this.m_frame=frame;
-		frame.contentWindow.addEventListener('error', (event) => {
-			Diagnostics.Capture.Uncaught('ExecuteScript uncaught error:', event.error??event.message);
-		});
-		frame.contentWindow.addEventListener('unhandledrejection', (event) => {
-			Diagnostics.Capture.Uncaught('ExecuteScript unhandled rejection:', event.reason);
-		});
+		(Diagnostics.Capture).Install(frame.contentWindow);
 	}
 
 	_['public'].Run=function (args) {
@@ -24,8 +19,9 @@ var ExecuteScript=Function.extend(Object, function () {
 			return {success: false, error: 'No code provided.'};
 		}
 		try {
-			let execute=new (_(this).m_frame.contentWindow.Function)('args', code);
-			let result=execute.call(_(this).m_this, args);
+			let $this=_(this);
+			let execute=new ($this.m_frame.contentWindow.Function)('args', `with(this) {\n${code}\n}`);
+			let result=execute.call($this.m_this, args);
 			return {success: true, result: result};
 		}
 		catch (error) {
@@ -44,7 +40,7 @@ var ExecuteScript=Function.extend(Object, function () {
 
 	ExecuteScript.Default=new ExecuteScript(globalThis);
 	ExecuteScript.Run=ExecuteScript.Default.Run.bind(ExecuteScript.Default);
-	ExecuteScript.Run.Description='Execute JavaScript synchronously in an iframe. Arguments: code, source, or script (string). Access the application through this and use return to expose a result.';
+	ExecuteScript.Run.Description='Execute JavaScript synchronously in an iframe. Arguments: code, source, or script (string). Loaded types and the outer globalThis are available by name; use return to expose a result.';
 	ExecuteScript.Dispose=function () {
 		ExecuteScript.Default.Dispose();
 	};

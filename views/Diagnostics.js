@@ -82,30 +82,22 @@ var Diagnostics=Function.extend(React.Component, function () {
 			let $this=_(this);
 			$this.m_entries=[];
 			$this.m_listeners=new Set();
-			$this.m_originals=new Map();
 			$this.m_hasUncaught=false;
-		}
-
-		_['public'].Install=function () {
-			let $this=_(this);
-			if (0<$this.m_originals.size) {
-				return;
-			}
 			for (let level of ['log', 'info', 'warn', 'error', 'debug']) {
 				let original=console[level];
-				$this.m_originals.set(level, original);
 				console[level]=(...args) => {
 					this.Record(level, args);
 					return original.apply(console, args);
 				};
 			}
-			globalThis.addEventListener('error', (event) => {
-				this.Uncaught('Uncaught error:', event.error??event.message);
-				event.preventDefault();
+		}
+
+		_['public'].Install=function (target=globalThis) {
+			target.addEventListener('error', (event) => {
+				this.Uncaught(target===globalThis?'Uncaught error:':'ExecuteScript uncaught error:', event.error??event.message);
 			});
-			globalThis.addEventListener('unhandledrejection', (event) => {
-				this.Uncaught('Unhandled rejection:', event.reason);
-				event.preventDefault();
+			target.addEventListener('unhandledrejection', (event) => {
+				this.Uncaught(target===globalThis?'Unhandled rejection:':'ExecuteScript unhandled rejection:', event.reason);
 			});
 		};
 
@@ -154,7 +146,6 @@ var Diagnostics=Function.extend(React.Component, function () {
 
 		_['protected'].m_entries=null;
 		_['protected'].m_listeners=null;
-		_['protected'].m_originals=null;
 		_['protected'].m_hasUncaught=false;
 
 	});
