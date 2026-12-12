@@ -22,7 +22,7 @@ var Modules=Function.extend(Object, function() {
 	};
 
 	_['public'].GetList=function() {
-		return ((Resource.Module).Default).List();
+		return Resource.List();
 	};
 
 	_['public'].GetInstances=function() {
@@ -47,9 +47,7 @@ var Modules=Function.extend(Object, function() {
 	_['protected'].Unload=function(name) {
 		let resource=Resource.Module.Default.GetInstance(name);
 		if (undefined!==resource) {
-			if (resource.GetValue()!==globalThis[name]) {
-				resource.GetValue()?.Dispose?.();
-			}
+			resource.GetValue()?.Dispose?.();
 			resource.Dispose();
 			Resource.Module.Default.Remove(resource);
 		}
@@ -86,9 +84,8 @@ var Modules=Function.extend(Object, function() {
 
 	_['protected'].ReplaceAsync=async function(name, source, existing) {
 		let previousService=existing?.GetValue();
-		let previousValue=globalThis[name];
 		await _(this).LoadAsync(name, source);
-		if (previousService!==previousValue) {
+		if (previousService!==globalThis[name]) {
 			previousService?.Dispose?.();
 		}
 		existing?.Dispose();
