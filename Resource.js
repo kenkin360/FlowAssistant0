@@ -3,18 +3,12 @@ var Resource=Function.extend(Object, function () {
 	Resource=_[Resource];
 
 	function Resource(name, url, value) {
-		(_['base']).apply(this, arguments);
+		_['base'].apply(this, arguments);
 		let $this=_(this);
 		$this.m_name=name;
 		$this.m_url=url;
 		$this.m_value=value;
 	}
-
-	Resource.CreateAsync=async function (name, url) {
-		let resource=new Resource(name, url);
-		await resource.LoadAsync();
-		return resource;
-	};
 
 	_['public'].GetName=function () {
 		return _(this).m_name;
@@ -42,17 +36,6 @@ var Resource=Function.extend(Object, function () {
 
 	_['public'].IsLoaded=function () {
 		return undefined!==_(this).m_value;
-	};
-
-	_['public'].LoadAsync=async function () {
-		let url=_(this).m_url;
-		let response=await fetch(url);
-		if (false===response.ok) {
-			throw new Error('Failed to fetch external resource: '+url+' (HTTP '+response.status+')');
-		}
-		let source=await response.blob();
-		this.SetSource(source);
-		this.SetValue(await source.arrayBuffer());
 	};
 
 	_['public'].Dispose=function () {
@@ -87,7 +70,7 @@ var Resource=Function.extend(Object, function () {
 			element.onerror=() => complete(new Error('Failed to load external resource: '+url));
 			element.src=url;
 			if (true===append) {
-				(document.head??document.body??document.documentElement).appendChild(element);
+				((document.head??document.body)??document.documentElement).appendChild(element);
 			}
 		});
 	};
@@ -103,7 +86,7 @@ var Resource=Function.extend(Object, function () {
 		Module=_[Module];
 
 		function Module(name, url, value) {
-			(_['base']).apply(this, arguments);
+			_['base'].apply(this, arguments);
 		}
 
 		Module.CreateAsync=async function (name, url) {
@@ -147,7 +130,7 @@ var Resource=Function.extend(Object, function () {
 
 		_['public'].GetInstance=function (name) {
 			let instances=_(this).m_instances;
-			return instances.findLast((entry) => entry.GetName()===name?true===entry.IsLoaded():false)??instances.findLast((entry) => entry.GetName()===name);
+			return (instances.findLast((entry) => entry.GetName()===name?true===entry.IsLoaded():false))??(instances.findLast((entry) => entry.GetName()===name));
 		};
 
 		_['public'].AddSource=function (name, source) {
@@ -199,7 +182,7 @@ var Resource=Function.extend(Object, function () {
 		Picture=_[Picture];
 
 		function Picture(name, url) {
-			(_['base']).apply(this, arguments);
+			_['base'].apply(this, arguments);
 		}
 
 		Picture.CreateAsync=async function (name, url) {
@@ -216,6 +199,33 @@ var Resource=Function.extend(Object, function () {
 		};
 	});
 
+	var Binary=Function.extend(Resource, function () {
+		var _=this(Binary);
+		Binary=_[Binary];
+
+		function Binary(name, url, value) {
+			_['base'].apply(this, arguments);
+		}
+
+		Binary.CreateAsync=async function (name, url) {
+			let resource=new Binary(name, url);
+			await resource.LoadAsync();
+			return resource;
+		};
+
+		_['public'].LoadAsync=async function () {
+			let url=this.GetUrl();
+			let response=await fetch(url);
+			if (false===response.ok) {
+				throw new Error('Failed to fetch external resource: '+url+' (HTTP '+response.status+')');
+			}
+			let source=await response.blob();
+			this.SetSource(source);
+			this.SetValue(await source.arrayBuffer());
+		};
+	});
+
 	Resource.Module=Module;
 	Resource.Picture=Picture;
+	Resource.Binary=Binary;
 });
