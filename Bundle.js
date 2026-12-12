@@ -6,6 +6,12 @@ var Bundle=Function.extend(Function, function () {
 		_['base'].apply(this, arguments);
 	}
 
+	Bundle.HandleGlobalQuirks=async function(name){
+		if(globalThis[name] instanceof Promise){
+			globalThis[name]=await globalThis[name];
+		}
+	};
+
 	Bundle.LoadAsync=async function (modules, onProgress) {
 		let loaded={};
 		let total=Bundle.Config.length+2;
@@ -18,6 +24,7 @@ var Bundle=Function.extend(Function, function () {
 				await modules.InstallAsync({name:key, source:url});
 				let value=modules.Get(key);
 				loaded[key]=value;
+				await Bundle.HandleGlobalQuirks(key);
 				completed++;
 				onProgress?.({...progress, Completed: completed, Value: value});
 			}
