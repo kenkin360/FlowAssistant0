@@ -1,6 +1,3 @@
-import './Function.extend.js';
-import { Resource } from './Resource.js';
-
 var Bundle=Function.extend(Function, function () {
 	var _=this(Bundle);
 	Bundle=_[Bundle];
@@ -9,16 +6,17 @@ var Bundle=Function.extend(Function, function () {
 		_['base'].apply(this, arguments);
 	}
 
-	Bundle.Load=async function (onProgress) {
+	Bundle.LoadAsync=async function (modules, onProgress) {
 		let loaded={};
-		let total=Bundle.Config.length;
-		let completed=0;
-		for (let i=total; i-->0; ) {
-			let [key, url, readyMember]=Bundle.Config[i];
+		let total=Bundle.Config.length+2;
+		let completed=2;
+		for (let i=Bundle.Config.length; i-->0; ) {
+			let [key, url]=Bundle.Config[i];
 			let progress={Key: key, File: url.split(/[?#]/)[0].split('/').pop(), Completed: completed, Total: total, Value: null, Error: null};
 			onProgress?.(progress);
 			try {
-				let value=await new Resource.Module(key, url, readyMember);
+				await modules.InstallAsync({name:key, source:url});
+				let value=modules.Get(key);
 				loaded[key]=value;
 				completed++;
 				onProgress?.({...progress, Completed: completed, Value: value});
@@ -49,16 +47,13 @@ var Bundle=Function.extend(Function, function () {
 		, ['VideoService', Bundle.SourceUrl('VideoService.js')]
 		, ['Message', Bundle.SourceUrl('models/Message.js')]
 		, ['Media', Bundle.SourceUrl('models/Media.js')]
-		, ['Modules', Bundle.SourceUrl('Modules.js')]
 		, ['ImageGenerationRequest', Bundle.SourceUrl('models/ImageGenerationRequest.js')]
 		, ['Assistant', Bundle.SourceUrl('Assistant.js')]
 		, ['Participant', Bundle.SourceUrl('Participant.js')]
 		, ['Dimensions', Bundle.SourceUrl('models/Dimensions.js')]
-		, ['cv', 'https://esm.sh/gh/TechStark/opencv-js/dist/opencv.js?raw', 'Mat']
+		, ['cv', 'https://esm.sh/gh/TechStark/opencv-js/dist/opencv.js?raw']
 		, ['SourceHelper', Bundle.SourceUrl('SourceHelper.js')]
 		, ['ThrowHelper', Bundle.SourceUrl('ThrowHelper.js')]
 		, ['Diagnostics', Bundle.SourceUrl('views/Diagnostics.js')]
 	];
 });
-
-export { Bundle };
