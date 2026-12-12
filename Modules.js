@@ -21,6 +21,10 @@ var Modules=Function.extend(Object, function() {
 		return Resource.Module.Default.GetInstance(name)?.GetValue();
 	};
 
+	_['public'].GetList=function() {
+		return Resource.List();
+	};
+
 	_['public'].GetInstances=function() {
 		return Resource.Module.Default.GetInstances().filter((resource) => resource.IsLoaded());
 	};
